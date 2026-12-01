@@ -676,7 +676,7 @@
 {"k":"428be47dda","n":"9107-4039 QUEBEC INC","b":"Ultramar","a":"102 rue Olivier, LAURIER-STATION","r":"Chaudière-Appalaches","y":46.54599,"x":-71.63129,"p":[151.9,178.9,255.9]}
 {"k":"42ac3db1ab","n":"CONSEIL DES ATIKAMEKW DE MANAWAN","b":"","a":"120 rue Amisk, Manawan","r":"Lanaudière","y":47.22232,"x":-74.38854,"p":[184.2,null,311.2]}
 {"k":"42b7c058db","n":"Trans Auto G.F inc.","b":"Eko","a":"453 rte 204, Saint-Ludger","r":"Estrie","y":45.73791,"x":-70.69129,"p":[149.2,174.2,254.9]}
-{"k":"42ee879ba9","n":"Dépanneur Beau-Soir","b":"Petro-Canada","a":"6700 boul. des Chenaux, Trois-Rivières","r":"Mauricie","y":46.35309,"x":-72.61793,"p":[154.9,180.9,269.9]}
+{"k":"42ee879ba9","n":"Dépanneur Beau-Soir","b":"Petro-Canada","a":"6700 boul. des Chenaux, Trois-Rivières","r":"Mauricie","y":46.35309,"x":-72.61793,"p":[147.9,173.9,250.9]}
 {"k":"4333ece892","n":"Filgo Grenville","b":"Petro-Canada","a":"40 rue Maple, Grenville","r":"Laurentides","y":45.62431,"x":-74.59324,"p":[141.9,168.9,248.9]}
 {"k":"433b93bbe7","n":"Little Tree","b":"Little Tree","a":"1401 rang Saint-Philomène, Oka","r":"Laurentides","y":45.49522,"x":-74.13736,"p":[145.9,168.9,249.9]}
 {"k":"4356f5a39f","n":"Couche-Tard #1239","b":"Esso","a":"185 boul. des Laurentides, Laval","r":"Laval","y":45.56491,"x":-73.68548,"p":[163.9,190.9,255.9]}
@@ -1547,7 +1547,7 @@
 {"k":"9f1b81cc22","n":"Couche-Tard #1178","b":"Esso","a":"700 av. Atwater, Montréal","r":"Montréal","y":45.48404,"x":-73.57994,"p":[163.9,190.9,null]}
 {"k":"9f3f41b660","n":"9317-2898 Québec Inc.","b":"Harnois","a":"2342 rte Commerciale sud, Témiscouata-sur-le-Lac","r":"Bas-Saint-Laurent","y":47.61409,"x":-68.80427,"p":[157.9,183.9,250.9]}
 {"k":"9f4418a5cd","n":"Couche-Tard #1245","b":"Esso","a":"853 boul. Albiny-Paquette, Mont-Laurier","r":"Laurentides","y":46.55132,"x":-75.48802,"p":[153.9,180.9,null]}
-{"k":"9f7cfc1440","n":"9108-1349 Québec Inc. Shell Halte 640","b":"Shell","a":"2775 ave. Claude-Léveillé, Terrebonne","r":"Lanaudière","y":45.72178,"x":-73.70188,"p":[155.9,187.9,269.9]}
+{"k":"9f7cfc1440","n":"9108-1349 Québec Inc. Shell Halte 640","b":"Shell","a":"2775 ave. Claude-Léveillé, Terrebonne","r":"Lanaudière","y":45.72178,"x":-73.70188,"p":[162.9,194.9,269.9]}
 {"k":"9f9fca6293","n":"9365-8805 Québec Inc.","b":"Esso","a":"1144 rue Bellevue, Saint-Lambert-de-Lauzon","r":"Chaudière-Appalaches","y":46.58507,"x":-71.21658,"p":[null,null,null]}
 {"k":"9ff3b2ce21","n":"Couche-Tard #1175","b":"Esso","a":"5405 boul. Décarie, Montréal","r":"Montréal","y":45.4861,"x":-73.63363,"p":[163.9,190.9,null]}
 {"k":"9ffddcd42a","n":"Dépanneur Sprint La Pocatière","b":"Petro-Canada","a":"100 av. 6, La Pocatière","r":"Bas-Saint-Laurent","y":47.36577,"x":-70.03736,"p":[155.9,180.9,null]}
@@ -2263,7 +2263,7 @@
 {"k":"e7305c5124","n":"9485-1177 Québec Inc.","b":"Petro-Canada","a":"123 rue Saint-Laurent, Saint-Eustache","r":"Laurentides","y":45.56876,"x":-73.887,"p":[162.9,189.9,244.9]}
 {"k":"e73cb7e6d7","n":"Harnois Énergies Inc.","b":"Harnois","a":"635 rue Beaudry nord, Joliette","r":"Lanaudière","y":46.026,"x":-73.46126,"p":[149.4,175.9,247.9]}
 {"k":"e7417a4bc0","n":"Filgo St-Eustache","b":"Shell","a":"798 boul. Arthur-Sauvé, Saint-Eustache","r":"Laurentides","y":45.58147,"x":-73.92253,"p":[146.9,172.9,255.9]}
-{"k":"e7432004fb","n":"9327-8505 Québec inc.","b":"Shell","a":"4055 boul. Industriel, Laval","r":"Laval","y":45.59822,"x":-73.75,"p":[145.9,173.9,249.9]}
+{"k":"e7432004fb","n":"9327-8505 Québec inc.","b":"Shell","a":"4055 boul. Industriel, Laval","r":"Laval","y":45.59822,"x":-73.75,"p":[162.9,190.9,249.9]}
 {"k":"e760b34dc2","n":"2964-3723 quebec inc","b":"Pétroles Maurice","a":"223 boul. Saint-Luc, Saint-Jean-sur-Richelieu","r":"Montérégie","y":45.35193,"x":-73.29232,"p":[134.9,157.9,229.9]}
 {"k":"e765aeeaf5","n":"9469-1045Québec Inc.","b":"Esso","a":"601 boul. Saint-Jean, Pointe-Claire","r":"Montréal","y":45.45912,"x":-73.82122,"p":[162.9,188.9,241.9]}
 {"k":"e76f7dd6e0","n":"Marché Gendreault Inc.","b":"Harnois","a":"1097 rue Principale, Notre-Dame de Stanbridge","r":"Montérégie","y":45.17037,"x":-73.02963,"p":[151.9,177.9,271.9]}
