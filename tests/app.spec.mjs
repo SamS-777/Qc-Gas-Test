@@ -840,7 +840,7 @@ async function fakeGeo(page, answers) {
     const calls = (window.__geoCalls = []);
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition(ok, no, o) {
       const a = list[Math.min(calls.length, list.length - 1)]; calls.push(o);
-      setTimeout(() => typeof a === "number" ? no({ code: a, message: "simulé" }) : ok({ coords: { latitude: a[0], longitude: a[1], accuracy: 30 } }), 20);
+      setTimeout(() => typeof a === "number" ? no({ code: a, message: "simulé" }) : ok({ coords: { latitude: a[0], longitude: a[1], accuracy: a[2] ?? 30 } }), 20);
     } } });
   }, answers);
 }
@@ -856,7 +856,11 @@ test("bouton de localisation, puis plus aucun signal : la position obtenue juste
   await mockNet(page); await open(page);
   await page.click("label[for=modeNear]"); await page.click("#locate");
   await expect(page.locator("#from")).toHaveValue("Ma position");
-  await page.click("#go"); await page.waitForSelector("#results li");
+  await page.waitForSelector("#results li"); // le bouton lance la recherche lui-même
+  expect(await page.evaluate(() => [lastA.lat, lastA.lon])).toEqual([45.54, -73.62]);
+  await page.click("#go"); // nouvelle recherche, plus de signal : la position d'il y a quelques secondes sert
+  await expect.poll(() => page.evaluate(() => window.__geoCalls.length)).toBe(3);
+  await page.waitForFunction(() => !document.getElementById("go").disabled);
   expect(await page.evaluate(() => [lastA.lat, lastA.lon])).toEqual([45.54, -73.62]);
 });
 test("localisation bloquée : message qui dit où l'autoriser, sans deuxième demande", async ({ page }) => {
@@ -871,4 +875,29 @@ test("aucun signal et aucune position connue : message clair", async ({ page }) 
   await mockNet(page); await open(page, { prefs: { from: "Ma position" } });
   await page.click("label[for=modeNear]"); await page.click("#go");
   await expect(page.locator("#status")).toContainText("Position introuvable");
+});
+
+test("bouton de localisation : jamais de position en cache (la maison d'il y a 5 min), recherche lancée, carte recentrée", async ({ page }) => {
+  await fakeGeo(page, [[45.55, -73.65]]);
+  await mockNet(page); await open(page);
+  await page.click("label[for=modeNear]"); await page.click("#locate");
+  await page.waitForSelector("#results li");
+  expect(await page.evaluate(() => [lastA.label, lastA.lat, lastA.lon])).toEqual(["@me", 45.55, -73.65]);
+  expect(await page.evaluate(() => window.__geoCalls.map(o => o.maximumAge))).toEqual([0]); // une seule demande, fraîche
+});
+test("position approximative (± 3 km) : avertissement qui dit quel réglage activer", async ({ page }) => {
+  await fakeGeo(page, [[45.55, -73.65, 3200]]);
+  await mockNet(page); await open(page);
+  await page.click("label[for=modeNear]"); await page.click("#locate");
+  await page.waitForSelector("#results li");
+  await expect(page.locator("#status")).toContainText("Position approximative");
+  await expect(page.locator("#status")).toContainText("3,2 km");
+});
+test("trajet : le bouton remplit le départ et donne la précision, sans lancer de recherche", async ({ page }) => {
+  await fakeGeo(page, [[45.55, -73.65, 25]]);
+  await mockNet(page); await open(page);
+  await page.click("label[for=modeRoute]"); await page.click("#locate");
+  await expect(page.locator("#status")).toContainText("± 30 m"); // fmtDist arrondit à la dizaine (25 → 30 m)
+  await expect(page.locator("#from")).toHaveValue("Ma position");
+  expect(await page.evaluate(() => lastMode)).toBeNull();
 });
