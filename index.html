@@ -787,7 +787,9 @@ const I18N = {
     ttNoAnswer: "TomTom ne répond pas", ttRefused: "Clé TomTom refusée", ttQuota: "Quota TomTom atteint", ttOther: "TomTom : {w}", ttNoRoute: "TomTom n'a trouvé aucun trajet",
     routeNote: "{e} : trajet calculé sans la circulation (OSRM).",
     errRouteSvc: "Le service de trajet ne répond pas. Réessaie dans un instant.", errNoRoute: "Aucun trajet routier trouvé entre ces deux points.",
-    locNone: "La localisation n'est pas disponible sur cet appareil.", locDenied: "Localisation refusée ou indisponible. Tape l'adresse.",
+    locNone: "La localisation n'est pas disponible sur cet appareil.", locDenied: "Localisation refusée ou indisponible. Tape l'adresse.", locating: "Recherche de ta position…",
+    locBlocked: "La localisation est bloquée pour ce site. Autorise-la dans les réglages du téléphone (Confidentialité → Service de localisation → Safari ou Chrome), ou tape l'adresse.",
+    locFail: "Position introuvable pour l'instant (signal faible ?). Réessaie dans un moment, ou tape l'adresse.",
   },
   en: {
     appName: "Gas on My Route", loadingPrices: "Loading Régie prices…", pricesDown: "Prices unavailable",
@@ -855,7 +857,9 @@ const I18N = {
     ttNoAnswer: "TomTom isn't responding", ttRefused: "TomTom key rejected", ttQuota: "TomTom quota reached", ttOther: "TomTom: {w}", ttNoRoute: "TomTom found no route",
     routeNote: "{e}: route calculated without traffic (OSRM).",
     errRouteSvc: "The routing service isn't responding. Try again in a moment.", errNoRoute: "No driving route found between these two points.",
-    locNone: "Location isn't available on this device.", locDenied: "Location denied or unavailable. Type the address.",
+    locNone: "Location isn't available on this device.", locDenied: "Location denied or unavailable. Type the address.", locating: "Finding your location…",
+    locBlocked: "Location is blocked for this site. Allow it in your phone's settings (Privacy → Location Services → Safari or Chrome), or type the address.",
+    locFail: "Can't find your location right now (weak signal?). Try again in a moment, or type the address.",
   },
 };
 let lang = store.get("lang", "fr") === "en" ? "en" : "fr";
@@ -1293,17 +1297,32 @@ async function nominatim(q) {
   const j = (await fetchT(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca&accept-language=${lang}&q=` + encodeURIComponent(q))).data;
   return Array.isArray(j) && j.length ? { lat: +j[0].lat, lon: +j[0].lon, label: j[0].display_name.split(",").slice(0, 3).join(",") } : null;
 }
+/* Position de l'appareil, avec replis (un GPS précis peut ne pas répondre à l'intérieur) :
+   1. position précise et fraîche ; 2. position approximative (Wi-Fi, réseau) de moins de 5 min ;
+   3. dernière position obtenue par l'appli, si elle a moins de 10 min. Message selon la cause. */
+let hereAt = 0;
+async function getPosition() {
+  if (!navigator.geolocation) throw new Error(t("locNone"));
+  const ask = o => withTimeout(new Promise((ok, no) =>
+    navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), no, o)), o.timeout + 2000);
+  let err = null;
+  for (const o of [{ enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }]) {
+    try { here = await ask(o); hereAt = Date.now(); return here; }
+    catch (e) { err = e; if (e && e.code === 1) break; } // refus de permission : inutile de réessayer
+  }
+  const blocked = !!(err && err.code === 1);
+  if (!blocked && here && Date.now() - hereAt < 10 * 60000) return here;
+  throw new Error(t(blocked ? "locBlocked" : "locFail"));
+}
 async function geocode(field) {
   const q = $(field).value.trim();
   if (!q) throw new Error(t(field === "from" ? "errFrom" : "errTo"));
   if (picked[field] && picked[field].q === q) return picked[field];
   if (isMyLoc(q)) {
-    // « Ma position » : toujours relue au moment de chercher (on a pu se déplacer, ou recharger l'appli).
+    // « Ma position » : relue au moment de chercher (on a pu se déplacer, ou recharger l'appli).
     // Ce libellé n'est jamais envoyé au service d'adresses.
-    if (!navigator.geolocation) throw new Error(t("locNone"));
-    try { here = await withTimeout(new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), no, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 })), 12000); }
-    catch { throw new Error(t("locDenied")); }
-    return { lat: here[0], lon: here[1], label: "@me" };
+    const [lat, lon] = await getPosition();
+    return { lat, lon, label: "@me" };
   }
   const ll = q.match(/^\s*(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/);
   if (ll && Math.abs(+ll[1]) <= 90 && Math.abs(+ll[2]) <= 180) return { lat: +ll[1], lon: +ll[2], label: t("mapPoint") };
@@ -2763,12 +2782,14 @@ $("favBtn").addEventListener("click", () => {
   saveFavs();
 });
 
-$("locate").addEventListener("click", () => {
-  if (!navigator.geolocation) return status(t("locNone"), "warn");
-  navigator.geolocation.getCurrentPosition(
-    p => { if ($("go").disabled) cancelSearch(); here = [p.coords.latitude, p.coords.longitude]; $("from").value = t("myLoc"); picked.from = null; $("fromHint").textContent = ""; },
-    () => status(t("locDenied"), "warn"),
-    { enableHighAccuracy: true, timeout: 10000 });
+$("locate").addEventListener("click", async () => {
+  status(t("locating"));
+  try {
+    await getPosition();
+    if ($("go").disabled) cancelSearch();
+    $("from").value = t("myLoc"); picked.from = null; $("fromHint").textContent = "";
+    status("");
+  } catch (e) { status(e.message, "warn"); }
 });
 $("swap").addEventListener("click", () => {
   if ($("go").disabled) cancelSearch(); // les résultats en cours ne correspondraient plus aux champs inversés

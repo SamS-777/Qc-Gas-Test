@@ -447,7 +447,7 @@ test.describe("revue 1.01", () => {
     const calls = await mockNet(page);
     await open(page, { prefs: { from: "Ma position" } }); // permission non accordée
     await page.click("label[for=modeNear]"); await page.click("#go");
-    await expect(page.locator("#status")).toContainText("Localisation");
+    await expect(page.locator("#status")).toContainText(/localisation/i);
     expect(calls.photon).toBe(0);
   });
 
@@ -831,4 +831,44 @@ test("graphique : boutons médiane, moyenne, bas, haut et tendance ; choix gard�
   await page.click('.hist-range button[data-days="1"]');
   await expect(chip("trend")).toHaveCount(0);
   expect(await lines()).not.toContain("trend");
+});
+
+/* ---------- GPS : replis quand la position précise ne répond pas (régression de 1.01) ---------- */
+// Géolocalisation simulée : chaque appel reçoit la réponse suivante de la liste (position, ou code d'erreur 1 refus / 2 indisponible / 3 délai).
+async function fakeGeo(page, answers) {
+  await page.addInitScript(list => {
+    const calls = (window.__geoCalls = []);
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition(ok, no, o) {
+      const a = list[Math.min(calls.length, list.length - 1)]; calls.push(o);
+      setTimeout(() => typeof a === "number" ? no({ code: a, message: "simulé" }) : ok({ coords: { latitude: a[0], longitude: a[1], accuracy: 30 } }), 20);
+    } } });
+  }, answers);
+}
+test("GPS précis muet : la position approximative prend le relais", async ({ page }) => {
+  await fakeGeo(page, [3, [45.53, -73.61]]); // délai dépassé en haute précision, puis position réseau
+  await mockNet(page); await open(page, { prefs: { from: "Ma position" } });
+  await page.click("label[for=modeNear]"); await page.click("#go"); await page.waitForSelector("#results li");
+  expect(await page.evaluate(() => [lastA.label, lastA.lat, lastA.lon])).toEqual(["@me", 45.53, -73.61]);
+  expect(await page.evaluate(() => window.__geoCalls.map(o => o.enableHighAccuracy))).toEqual([true, false]);
+});
+test("bouton de localisation, puis plus aucun signal : la position obtenue juste avant sert", async ({ page }) => {
+  await fakeGeo(page, [[45.54, -73.62], 2]); // le bouton obtient une position, ensuite plus rien
+  await mockNet(page); await open(page);
+  await page.click("label[for=modeNear]"); await page.click("#locate");
+  await expect(page.locator("#from")).toHaveValue("Ma position");
+  await page.click("#go"); await page.waitForSelector("#results li");
+  expect(await page.evaluate(() => [lastA.lat, lastA.lon])).toEqual([45.54, -73.62]);
+});
+test("localisation bloquée : message qui dit où l'autoriser, sans deuxième demande", async ({ page }) => {
+  await fakeGeo(page, [1]);
+  await mockNet(page); await open(page);
+  await page.click("#locate");
+  await expect(page.locator("#status")).toContainText("bloquée");
+  expect(await page.evaluate(() => window.__geoCalls.length)).toBe(1);
+});
+test("aucun signal et aucune position connue : message clair", async ({ page }) => {
+  await fakeGeo(page, [2]);
+  await mockNet(page); await open(page, { prefs: { from: "Ma position" } });
+  await page.click("label[for=modeNear]"); await page.click("#go");
+  await expect(page.locator("#status")).toContainText("Position introuvable");
 });
