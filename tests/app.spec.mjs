@@ -885,14 +885,6 @@ test("bouton de localisation : jamais de position en cache (la maison d'il y a 5
   expect(await page.evaluate(() => [lastA.label, lastA.lat, lastA.lon])).toEqual(["@me", 45.55, -73.65]);
   expect(await page.evaluate(() => window.__geoCalls.map(o => o.maximumAge))).toEqual([0]); // une seule demande, fraîche
 });
-test("position approximative (± 3 km) : avertissement qui dit quel réglage activer", async ({ page }) => {
-  await fakeGeo(page, [[45.55, -73.65, 3200]]);
-  await mockNet(page); await open(page);
-  await page.click("label[for=modeNear]"); await page.click("#locate");
-  await page.waitForSelector("#results li");
-  await expect(page.locator("#status")).toContainText("Position approximative");
-  await expect(page.locator("#status")).toContainText("3,2 km");
-});
 test("trajet : le bouton remplit le départ et donne la précision, sans lancer de recherche", async ({ page }) => {
   await fakeGeo(page, [[45.55, -73.65, 25]]);
   await mockNet(page); await open(page);

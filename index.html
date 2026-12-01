@@ -788,7 +788,6 @@ const I18N = {
     routeNote: "{e} : trajet calculé sans la circulation (OSRM).",
     errRouteSvc: "Le service de trajet ne répond pas. Réessaie dans un instant.", errNoRoute: "Aucun trajet routier trouvé entre ces deux points.",
     locNone: "La localisation n'est pas disponible sur cet appareil.", locDenied: "Localisation refusée ou indisponible. Tape l'adresse.", locating: "Recherche de ta position…", locFound: "Position trouvée (précision ± {a}).",
-    locApprox: "⚠ Position approximative (± {a}) : active « Position exacte » pour ton navigateur dans les réglages du téléphone (Localisation).",
     locBlocked: "La localisation est bloquée pour ce site. Autorise-la dans les réglages du téléphone (Confidentialité → Service de localisation → Safari ou Chrome), ou tape l'adresse.",
     locFail: "Position introuvable pour l'instant (signal faible ?). Réessaie dans un moment, ou tape l'adresse.",
   },
@@ -859,7 +858,6 @@ const I18N = {
     routeNote: "{e}: route calculated without traffic (OSRM).",
     errRouteSvc: "The routing service isn't responding. Try again in a moment.", errNoRoute: "No driving route found between these two points.",
     locNone: "Location isn't available on this device.", locDenied: "Location denied or unavailable. Type the address.", locating: "Finding your location…", locFound: "Location found (accuracy ± {a}).",
-    locApprox: "⚠ Approximate location (± {a}): turn on “Precise location” for your browser in your phone's settings (Location).",
     locBlocked: "Location is blocked for this site. Allow it in your phone's settings (Privacy → Location Services → Safari or Chrome), or type the address.",
     locFail: "Can't find your location right now (weak signal?). Try again in a moment, or type the address.",
   },
@@ -915,12 +913,10 @@ const CHANGELOG = [
     fr: { title: "Localisation corrigée", items: [
       "Le bouton de localisation utilise toujours ta position du moment, jamais une ancienne (par exemple celle de la maison).",
       "En mode « Près de moi », le bouton lance tout de suite la recherche autour de toi, et la carte se recentre.",
-      "Si ton téléphone ne donne qu'une position approximative, l'appli te le dit et t'indique quel réglage activer.",
     ] },
     en: { title: "Location fixed", items: [
       "The location button always uses where you are now, never an old position (for example, your home).",
       "In “Near me” mode, the button searches around you right away, and the map recentres.",
-      "If your phone only gives an approximate location, the app tells you and which setting to turn on.",
     ] } },
   { v: "1.13", date: "2026-11-24",
     fr: { title: "Plus de repères sur le graphique", items: [
@@ -1140,7 +1136,6 @@ function ensureStations() {
 // Avertissements durables (repli Google, prix non rafraîchis) : réaffichés après chaque rendu.
 function noteText() {
   const parts = [];
-  if (lastA && lastA.label === "@me" && locApprox()) parts.push(locApproxText());
   if (lastMode === "route" && routeNoteNow) parts.push(routeNoteNow);
   const age = generatedMs ? Math.round((Date.now() - generatedMs) / 60000) : null;
   if (age == null && stations) parts.push(t("feedNoTime"));
@@ -1314,9 +1309,8 @@ async function nominatim(q) {
 /* Position de l'appareil. Jamais une position gardée en cache : une position d'il y a quelques minutes peut être
    celle de la maison. 1. position précise ; 2. position Wi-Fi/réseau, fraîche elle aussi ;
    3. position obtenue par l'appli il y a moins de 2 min (ex. le bouton juste avant). Message selon la cause.
-   hereAcc : précision annoncée par le téléphone, en mètres (une position « approximative » est signalée). */
+   hereAcc : précision annoncée par le téléphone, en mètres. */
 let hereAt = 0, hereAcc = null, locJust = 0;
-const LOC_APPROX_M = 1000;
 async function getPosition() {
   if (!navigator.geolocation) throw new Error(t("locNone"));
   const ask = o => withTimeout(new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, o)), o.timeout + 2000);
@@ -1333,8 +1327,7 @@ async function getPosition() {
   if (!blocked && here && Date.now() - hereAt < 2 * 60000) return here;
   throw new Error(t(blocked ? "locBlocked" : "locFail"));
 }
-const locApprox = () => hereAcc != null && hereAcc > LOC_APPROX_M;
-const locApproxText = () => t("locApprox", { a: fmtDist(hereAcc) });
+
 async function geocode(field) {
   const q = $(field).value.trim();
   if (!q) throw new Error(t(field === "from" ? "errFrom" : "errTo"));
@@ -2817,7 +2810,7 @@ $("locate").addEventListener("click", async () => {
     $("from").value = t("myLoc"); picked.from = null; $("fromHint").textContent = "";
     if (mode === "near") { $("form").requestSubmit(); return; }
     if (mapA) mapA.flyTo(lat, lon, 14);
-    status(locApprox() ? locApproxText() : hereAcc != null ? t("locFound", { a: fmtDist(hereAcc) }) : "", locApprox() ? "warn" : "");
+    status(hereAcc != null ? t("locFound", { a: fmtDist(hereAcc) }) : "");
   } catch (e) { status(e.message, "warn"); }
 });
 $("swap").addEventListener("click", () => {
