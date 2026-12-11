@@ -74,7 +74,24 @@ Une tâche automatique (*Actions* → *Historique des prix*) lit le fichier de l
 - **Pour arrêter :** *Actions* → *Historique des prix* → **⋯** → *Disable workflow*.
 - **Pour relancer à la main :** même endroit → *Run workflow*.
 - Le premier passage enregistre toutes les stations. Avec les changements suivants, on peut reconstituer le prix de n'importe quelle station à n'importe quel moment depuis le début de la collecte.
-- GitHub peut retarder les passages de 10 à 30 minutes aux heures chargées.
+- GitHub peut retarder les passages de 10 à 30 minutes aux heures chargées, ou en sauter : depuis le 4 décembre 2026, sa minuterie ne lançait plus le collecteur que 2 à 4 fois par jour, ce qui a laissé des trous de 12 à 16 h impossibles à combler.
+
+### Minuteur externe (déclenchement toutes les 30 minutes)
+
+Pour ne plus dépendre de la minuterie de GitHub, un service externe gratuit ([cron-job.org](https://cron-job.org)) demande à GitHub de lancer le collecteur toutes les 30 minutes. La minuterie du workflow reste en place comme filet de sécurité ; un passage en double ne fait rien de plus (le fichier de la Régie n'a pas changé).
+
+1. **Jeton GitHub** : *Settings* (du compte) → *Developer settings* → *Personal access tokens* → *Fine-grained tokens* → *Generate new token*.
+   - *Repository access* : **Only select repositories** → `Qc-Gas-Test` seulement.
+   - *Permissions* → *Repository permissions* → **Actions : Read and write**. Rien d'autre.
+   - Expiration : la plus longue proposée ; noter la date (le minuteur s'arrêtera ce jour-là).
+   - Ce jeton ne permet que de lancer, arrêter ou relire les workflows de ce dépôt. Il ne va jamais dans le code.
+2. **Tâche sur cron-job.org** :
+   - URL : `https://api.github.com/repos/SamS-777/Qc-Gas-Test/actions/workflows/historique.yml/dispatches`
+   - Horaire : minutes **7 et 37** de chaque heure.
+   - Méthode **POST** ; corps de la requête : `{"ref":"main"}`.
+   - En-têtes : `Accept: application/vnd.github+json`, `Authorization: Bearer <le jeton>`, `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`.
+   - Réponse attendue : **204** (aucun contenu). 401 ou 403 : jeton refusé ou expiré. 404 : URL ou droits du jeton.
+3. **Vérifier** : *Actions* → *Historique des prix* : les passages lancés par le minuteur portent l'événement `workflow_dispatch`.
 - **Version de l'appli :** affichée en haut (`v1.0`). À chaque changement visible, la version monte (1.01 pour une correction, 1.1 pour une nouveauté) et une fenêtre « Quoi de neuf » s'affiche au lancement suivant. Le bouton de version montre l'historique complet.
 - **Compactage hebdomadaire :** une fois par semaine, la branche `historique` est remplacée par un seul commit contenant l'état actuel. Les données (dont tout le journal `changes/`) sont intactes ; seules les anciennes versions Git disparaissent, ce qui évite que le dépôt grossisse de plusieurs centaines de Mo par an. Le fichier `.compacte` de la branche indique la date du dernier compactage.
 - **Si l'historique est abîmé :** l'étiquette `historique-precedent` garde l'état d'avant le dernier compactage (avec sa semaine de versions). Pour revenir en arrière : désactiver le workflow, remettre la branche `historique` sur cette étiquette (ou sur un commit plus récent sain), puis réactiver.
